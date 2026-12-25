@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>1.3</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.3500.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.3500.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="BlogWelcome" xml:space="preserve"><value>Witamy na blogu inżynieryjnym.</value></data>
+  <data name="PostNotFound" xml:space="preserve"><value>Nie znaleziono wpisu o ID {0}.</value></data>
+  <data name="PostTitleRequired" xml:space="preserve"><value>Tytuł wpisu jest wymagany.</value></data>
+  <data name="PostBodyRequired" xml:space="preserve"><value>Treść wpisu jest wymagana.</value></data>
+  <data name="PostCreated" xml:space="preserve"><value>Opublikowano wpis „{0}”.</value></data>
+  <data name="PostDeleted" xml:space="preserve"><value>Usunięto wpis o ID {0}.</value></data>
+  <data name="CommentAdded" xml:space="preserve"><value>Dodano komentarz autora {0}.</value></data>
+  <data name="CommentAuthorRequired" xml:space="preserve"><value>Nazwa autora jest wymagana.</value></data>
+  <data name="CommentTextRequired" xml:space="preserve"><value>Treść komentarza jest wymagana.</value></data>
+  <data name="CategoryEngineering" xml:space="preserve"><value>Inżynieria</value></data>
+  <data name="CategoryNotes" xml:space="preserve"><value>Notatki</value></data>
+  <data name="ReadingTimeMinutes" xml:space="preserve"><value>{0} min czytania</value></data>
+  <data name="CultureUpdated" xml:space="preserve"><value>Zmieniono język na {0}.</value></data>
+  <data name="UnsupportedCulture" xml:space="preserve"><value>Nieobsługiwana kultura: {0}.</value></data>
+</root>

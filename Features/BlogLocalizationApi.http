@@ -1,0 +1,25 @@
+@baseUrl = http://localhost:5080
+
+### Метадані та категорії українською через query
+GET {{baseUrl}}/blog/meta?culture=uk-UA
+
+### Список постів з Accept-Language (польська)
+GET {{baseUrl}}/blog/posts
+Accept-Language: pl-PL,pl;q=0.9
+
+### Неіснуючий пост — локалізована 404
+GET {{baseUrl}}/blog/posts/999?culture=uk
+
+### Створення поста з помилкою валідації
+POST {{baseUrl}}/blog/posts?culture=uk
+Content-Type: application/json
+
+{
+  "title": "",
+  "body": "",
+  "category": "Engineering",
+  "readingMinutes": 4
+}
+
+### Збереження культури в cookie
+POST {{baseUrl}}/blog/culture/uk-UA
