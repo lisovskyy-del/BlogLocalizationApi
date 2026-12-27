@@ -6,6 +6,8 @@ using System.Text.Json.Serialization;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
+builder.Services.AddMemoryCache();
+builder.Services.AddResponseCaching();
 builder.Services.AddScoped<PostService>();
 
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -31,6 +33,8 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     SupportedCultures = supportedCultures,
     SupportedUICultures = supportedCultures
 });
+
+app.UseResponseCaching();
 
 app.MapBlogEndpoints();
 

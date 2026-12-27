@@ -2,6 +2,7 @@ using System.Globalization;
 using BlogLocalizationApi;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.Localization;
+using Microsoft.Net.Http.Headers;
 
 namespace BlogLocalizationApi.Features.Posts;
 
@@ -13,23 +14,31 @@ public static class PostEndpoints
     {
         var blog = app.MapGroup("/blog").WithTags("Blog");
 
-        blog.MapGet("/meta", (IStringLocalizer<BlogMessages> localizer) => Results.Ok(new
+        blog.MapGet("/meta", (HttpContext httpContext, IStringLocalizer<BlogMessages> localizer) =>
         {
-            welcome = localizer["BlogWelcome"].Value,
-            culture = CultureInfo.CurrentCulture.Name,
-            uiCulture = CultureInfo.CurrentUICulture.Name,
-            categories = new[]
+            httpContext.Response.Headers[HeaderNames.CacheControl] = "public, max-age=300";
+            httpContext.Response.Headers[HeaderNames.Vary] = HeaderNames.AcceptLanguage;
+
+            return Results.Ok(new
             {
-                new { key = "Engineering", label = localizer["CategoryEngineering"].Value },
-                new { key = "Notes", label = localizer["CategoryNotes"].Value }
-            }
-        }));
+                welcome = localizer["BlogWelcome"].Value,
+                culture = CultureInfo.CurrentCulture.Name,
+                uiCulture = CultureInfo.CurrentUICulture.Name,
+                categories = new[]
+                {
+                    new { key = "Engineering", label = localizer["CategoryEngineering"].Value },
+                    new { key = "Notes", label = localizer["CategoryNotes"].Value }
+                }
+            });
+        });
 
         blog.MapPost("/culture/{culture}", (
             string culture,
             HttpContext httpContext,
             IStringLocalizer<BlogMessages> localizer) =>
         {
+            httpContext.Response.Headers[HeaderNames.CacheControl] = "no-store";
+
             if (!AllowedCultures.Contains(culture, StringComparer.OrdinalIgnoreCase))
             {
                 return Results.BadRequest(new
@@ -45,7 +54,7 @@ public static class PostEndpoints
                 {
                     Expires = DateTimeOffset.UtcNow.AddDays(30),
                     IsEssential = true,
-                    SameSite = SameSiteMode.Lax
+                    SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Lax
                 });
 
             return Results.Ok(new
@@ -56,20 +65,34 @@ public static class PostEndpoints
 
         var posts = blog.MapGroup("/posts");
 
-        posts.MapGet("/", (string? category, PostService service) =>
-            Results.Ok(service.GetAll(category)));
+        posts.MapGet("/", (string? category, HttpContext httpContext, PostService service) =>
+        {
+            httpContext.Response.Headers[HeaderNames.CacheControl] = "public, max-age=60";
+            httpContext.Response.Headers[HeaderNames.Vary] = HeaderNames.AcceptLanguage;
 
-        posts.MapGet("/{id:int}", (int id, PostService service) =>
+            return Results.Ok(service.GetAll(category));
+        });
+
+        posts.MapGet("/{id:int}", (int id, HttpContext httpContext, PostService service) =>
         {
             var (post, error) = service.GetById(id);
-            return post is null ? Results.NotFound(new { error }) : Results.Ok(post);
+            if (post is null)
+                return Results.NotFound(new { error });
+
+            httpContext.Response.Headers[HeaderNames.CacheControl] = "public, max-age=120";
+            httpContext.Response.Headers[HeaderNames.Vary] = HeaderNames.AcceptLanguage;
+
+            return Results.Ok(post);
         });
 
         posts.MapPost("/", (
             CreatePostRequest request,
+            HttpContext httpContext,
             PostService service,
             IStringLocalizer<BlogMessages> localizer) =>
         {
+            httpContext.Response.Headers[HeaderNames.CacheControl] = "no-store";
+
             var (post, errors) = service.Create(request);
             if (post is null)
                 return Results.UnprocessableEntity(new { errors });
@@ -84,9 +107,12 @@ public static class PostEndpoints
         posts.MapPost("/{id:int}/comments", (
             int id,
             CreateCommentRequest request,
+            HttpContext httpContext,
             PostService service,
             IStringLocalizer<BlogMessages> localizer) =>
         {
+            httpContext.Response.Headers[HeaderNames.CacheControl] = "no-store";
+
             var (comment, errors, notFound) = service.AddComment(id, request);
             if (notFound)
                 return Results.NotFound(new { error = errors[0] });
@@ -100,8 +126,10 @@ public static class PostEndpoints
             });
         });
 
-        posts.MapDelete("/{id:int}", (int id, PostService service) =>
+        posts.MapDelete("/{id:int}", (int id, HttpContext httpContext, PostService service) =>
         {
+            httpContext.Response.Headers[HeaderNames.CacheControl] = "no-store";
+
             var (deleted, message) = service.Delete(id);
             return deleted
                 ? Results.Ok(new { message })

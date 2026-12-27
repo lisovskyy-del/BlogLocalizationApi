@@ -1,14 +1,18 @@
 using System.Globalization;
 using BlogLocalizationApi;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Localization;
 
 namespace BlogLocalizationApi.Features.Posts;
 
-public sealed class PostService(IStringLocalizer<BlogMessages> localizer)
+public sealed class PostService(
+    IStringLocalizer<BlogMessages> localizer,
+    IMemoryCache cache)
 {
     private static readonly Lock SyncRoot = new();
     private static int _nextPostId = 3;
     private static int _nextCommentId = 2;
+    private static readonly string[] SupportedCultureKeys = ["en", "en-US", "uk", "uk-UA", "pl", "pl-PL"];
 
     private static readonly List<BlogPost> Posts =
     [
@@ -46,23 +50,47 @@ public sealed class PostService(IStringLocalizer<BlogMessages> localizer)
 
     public IReadOnlyList<LocalizedPostDto> GetAll(string? category)
     {
-        IEnumerable<BlogPost> query = Posts;
+        var culture = CultureInfo.CurrentUICulture.Name;
+        var categoryKey = string.IsNullOrWhiteSpace(category) ? "all" : category.Trim().ToLowerInvariant();
+        var cacheKey = $"posts:{culture}:{categoryKey}";
 
-        if (!string.IsNullOrWhiteSpace(category) &&
-            Enum.TryParse<PostCategory>(category, ignoreCase: true, out var parsedCategory))
+        return cache.GetOrCreate(cacheKey, entry =>
         {
-            query = query.Where(p => p.Category == parsedCategory);
-        }
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
+            entry.SlidingExpiration = TimeSpan.FromMinutes(2);
 
-        return query.Select(ToDto).ToList();
+            IEnumerable<BlogPost> query = Posts;
+
+            if (!string.IsNullOrWhiteSpace(category) &&
+                Enum.TryParse<PostCategory>(category, ignoreCase: true, out var parsedCategory))
+            {
+                query = query.Where(p => p.Category == parsedCategory);
+            }
+
+            return query.Select(ToDto).ToList();
+        }) ?? [];
     }
 
     public (LocalizedPostDto? Post, string? Error) GetById(int id)
     {
+        var culture = CultureInfo.CurrentUICulture.Name;
+        var cacheKey = $"post:{culture}:{id}";
+
+        if (cache.TryGetValue(cacheKey, out LocalizedPostDto? cached))
+            return (cached, null);
+
         var post = Posts.FirstOrDefault(p => p.Id == id);
-        return post is null
-            ? (null, localizer["PostNotFound", id].Value)
-            : (ToDto(post), null);
+        if (post is null)
+            return (null, localizer["PostNotFound", id].Value);
+
+        var dto = ToDto(post);
+        cache.Set(cacheKey, dto, new MemoryCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15),
+            SlidingExpiration = TimeSpan.FromMinutes(5)
+        });
+
+        return (dto, null);
     }
 
     public (LocalizedPostDto? Post, IReadOnlyList<string> Errors) Create(CreatePostRequest request)
@@ -89,6 +117,7 @@ public sealed class PostService(IStringLocalizer<BlogMessages> localizer)
                 PublishedAtUtc = DateTime.UtcNow
             };
             Posts.Add(post);
+            InvalidateListCaches();
             return (ToDto(post), []);
         }
     }
@@ -120,6 +149,7 @@ public sealed class PostService(IStringLocalizer<BlogMessages> localizer)
                 CreatedAtUtc = DateTime.UtcNow
             };
             post.Comments.Add(comment);
+            InvalidatePostCaches(postId);
             return (comment, [], false);
         }
     }
@@ -133,8 +163,26 @@ public sealed class PostService(IStringLocalizer<BlogMessages> localizer)
                 return (false, localizer["PostNotFound", id].Value);
 
             Posts.Remove(post);
+            InvalidatePostCaches(id);
             return (true, localizer["PostDeleted", id].Value);
         }
+    }
+
+    private void InvalidateListCaches()
+    {
+        string[] categories = ["all", "engineering", "notes"];
+        foreach (var culture in SupportedCultureKeys)
+        {
+            foreach (var category in categories)
+                cache.Remove($"posts:{culture}:{category}");
+        }
+    }
+
+    private void InvalidatePostCaches(int postId)
+    {
+        InvalidateListCaches();
+        foreach (var culture in SupportedCultureKeys)
+            cache.Remove($"post:{culture}:{postId}");
     }
 
     private LocalizedPostDto ToDto(BlogPost post)

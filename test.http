@@ -1,0 +1,72 @@
+@baseUrl = http://localhost:5080
+
+### 1. Метадані (українська) — має повернути Cache-Control: public, max-age=300 і Vary: Accept-Language
+GET {{baseUrl}}/blog/meta?culture=uk-UA
+
+### 2. Список постів (польська) — перше звернення (кешується в IMemoryCache під pl-PL)
+GET {{baseUrl}}/blog/posts
+Accept-Language: pl-PL,pl;q=0.9
+
+### 3. Список постів (польська) — повторне звернення (береться з кешу)
+GET {{baseUrl}}/blog/posts
+Accept-Language: pl-PL,pl;q=0.9
+
+### 4. Список постів (українська) — окремий запис у кеші для uk-UA
+GET {{baseUrl}}/blog/posts
+Accept-Language: uk-UA,uk;q=0.9
+
+### 5. Фільтрація по категорії (окремий ключ кешу posts:uk-UA:engineering)
+GET {{baseUrl}}/blog/posts?category=Engineering
+Accept-Language: uk-UA
+
+### 6. Один пост за ID — має повернути Cache-Control: public, max-age=120
+GET {{baseUrl}}/blog/posts/1
+Accept-Language: uk-UA
+
+### 7. Неіснуючий пост — локалізована 404 (не кешується)
+GET {{baseUrl}}/blog/posts/999?culture=uk
+
+### 8. Створення нового поста (Cache-Control: no-store + інвалідація кешу списків)
+POST {{baseUrl}}/blog/posts?culture=uk
+Content-Type: application/json
+
+{
+  "title": "Caching in ASP.NET Core",
+  "body": "Using IMemoryCache together with Response Cache headers.",
+  "category": "Engineering",
+  "readingMinutes": 4
+}
+
+### 9. Перевірка інвалідації — новий пост має одразу з'явитись у списку
+GET {{baseUrl}}/blog/posts
+Accept-Language: uk-UA
+
+### 10. Додавання коментаря до поста #1 (інвалідує кеш поста #1 та списків)
+POST {{baseUrl}}/blog/posts/1/comments?culture=uk
+Content-Type: application/json
+
+{
+  "author": "Andriy",
+  "text": "Cache invalidation works cleanly."
+}
+
+### 11. Перевірка коментаря в пості #1
+GET {{baseUrl}}/blog/posts/1
+Accept-Language: uk-UA
+
+### 12. Видалення поста #3 (заміни ID, якщо потрібно) — інвалідує кеш
+DELETE {{baseUrl}}/blog/posts/3?culture=uk
+
+### 13. Помилка валідації при створенні поста
+POST {{baseUrl}}/blog/posts?culture=uk
+Content-Type: application/json
+
+{
+  "title": "",
+  "body": "",
+  "category": "Engineering",
+  "readingMinutes": 4
+}
+
+### 14. Збереження культури в cookie (Cache-Control: no-store)
+POST {{baseUrl}}/blog/culture/uk-UA
